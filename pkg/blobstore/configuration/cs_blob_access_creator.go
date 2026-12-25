@@ -75,10 +75,8 @@ func (csBlobAccessCreator) GetDefaultCapabilitiesProvider(chunkingParameters *re
 	}
 	return capabilities.NewStaticProvider(&remoteexecution.ServerCapabilities{
 		CacheCapabilities: &remoteexecution.CacheCapabilities{
-			DigestFunctions:   digest.SupportedDigestFunctions,
-			SplitBlobSupport:  true,
-			SpliceBlobSupport: true,
-			RepMaxCdcParams:   chunkingParameters,
+			DigestFunctions: digest.SupportedDigestFunctions,
+			RepMaxCdcParams: chunkingParameters,
 		},
 	}), nil
 }

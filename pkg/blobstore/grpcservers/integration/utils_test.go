@@ -159,6 +159,17 @@ local topology = {
 	}
 };
 
+// Simulate an upstream backend that returns PermissionDenied for the
+// specified instance name prefixes.
+local denyInstances(instances) = {
+	demultiplexing: {
+		instanceNamePrefixes: { '': { backend: topology } } + {
+			[instance]: { backend: { 'error': { code: 7, message: 'Denied by backend' } } }
+			for instance in instances
+		},
+	},
+};
+
 local readCaching(inner, replicator) = {
 	readCaching: {
 		fast: { grpc: { client: { address: localCacheAddress } } },
@@ -189,7 +200,7 @@ local existenceCaching(inner) = {
 		authenticationPolicy: {
 			allow: {
 				private: {
-					mayAccess: ['allowed_instance'],
+					mayAccess: ['allowed_instance', 'ac_only', 'backend_denied'],
 				},
 			},
 		},
@@ -204,7 +215,7 @@ local existenceCaching(inner) = {
 	maximumMessageSizeBytes: maximumMessageSizeBytes,
 	contentAddressableStorageServer: {
 		contentAddressableStorage: {
-			chunkStorage: existenceCaching(readCaching(topology, csReplicator)),
+			chunkStorage: existenceCaching(readCaching(denyInstances(['ac_only', 'backend_denied']), csReplicator)),
 			chunkMappingStorage: existenceCaching(
 				readCaching({ chunkMappingValidating: { backend: topology } }, simpleReplicator)
 			),
@@ -223,7 +234,7 @@ local existenceCaching(inner) = {
 		backend: readCaching(
 			{
 				completenessChecking: {
-					backend: topology,
+					backend: denyInstances(['backend_denied']),
 					maximumTotalTreeSizeBytes: 64 * 1024 * 1024,
 				},
 			},

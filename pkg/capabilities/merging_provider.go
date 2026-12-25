@@ -87,15 +87,7 @@ func (p *mergingProvider) GetCapabilities(ctx context.Context, instanceName dige
 			CacheCapabilities:     result.capabilities.CacheCapabilities,
 			ExecutionCapabilities: result.capabilities.ExecutionCapabilities,
 		})
-		if capabilities.DeprecatedApiVersion == nil || (result.capabilities.DeprecatedApiVersion != nil && versionIsLess(capabilities.DeprecatedApiVersion, result.capabilities.DeprecatedApiVersion)) {
-			capabilities.DeprecatedApiVersion = result.capabilities.DeprecatedApiVersion
-		}
-		if capabilities.LowApiVersion == nil || (result.capabilities.LowApiVersion != nil && versionIsLess(capabilities.LowApiVersion, result.capabilities.LowApiVersion)) {
-			capabilities.LowApiVersion = result.capabilities.LowApiVersion
-		}
-		if capabilities.HighApiVersion == nil || (result.capabilities.HighApiVersion != nil && versionIsLess(result.capabilities.HighApiVersion, capabilities.HighApiVersion)) {
-			capabilities.HighApiVersion = result.capabilities.HighApiVersion
-		}
+		mergeAPIVersions(&capabilities, result.capabilities)
 	}
 	if capabilities.CacheCapabilities != nil || capabilities.ExecutionCapabilities != nil {
 		return &capabilities, nil
@@ -116,6 +108,19 @@ type emptyProvider struct{}
 
 func (emptyProvider) GetCapabilities(ctx context.Context, instanceName digest.InstanceName) (*remoteexecution.ServerCapabilities, error) {
 	return nil, status.Error(codes.NotFound, "No capabilities providers registered")
+}
+
+// Intersect the API version ranges supported by both providers.
+func mergeAPIVersions(dst, src *remoteexecution.ServerCapabilities) {
+	if dst.DeprecatedApiVersion == nil || (src.DeprecatedApiVersion != nil && versionIsLess(dst.DeprecatedApiVersion, src.DeprecatedApiVersion)) {
+		dst.DeprecatedApiVersion = src.DeprecatedApiVersion
+	}
+	if dst.LowApiVersion == nil || (src.LowApiVersion != nil && versionIsLess(dst.LowApiVersion, src.LowApiVersion)) {
+		dst.LowApiVersion = src.LowApiVersion
+	}
+	if dst.HighApiVersion == nil || (src.HighApiVersion != nil && versionIsLess(src.HighApiVersion, dst.HighApiVersion)) {
+		dst.HighApiVersion = src.HighApiVersion
+	}
 }
 
 func versionIsLess(a, b *semver.SemVer) bool {

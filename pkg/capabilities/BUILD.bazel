@@ -10,6 +10,7 @@ go_library(
         "merging_provider.go",
         "provider.go",
         "server.go",
+        "static_decorating_provider.go",
         "static_provider.go",
     ],
     importpath = "github.com/buildbarn/bb-storage/pkg/capabilities",
@@ -35,6 +36,7 @@ go_test(
         "action_cache_update_enabled_clearing_provider_test.go",
         "merging_provider_test.go",
         "server_test.go",
+        "static_decorating_provider_test.go",
         "static_provider_test.go",
     ],
     deps = [

@@ -42,6 +42,29 @@ func TestContentAddressableStorageAPI(t *testing.T) {
 		require.Equal(t, minChunkSizeBytes, int(chunkingParameters.MinChunkSizeBytes))
 		require.Equal(t, 8*minChunkSizeBytes, int(chunkingParameters.HorizonSizeBytes))
 
+		t.Run("ActionCacheOnly", func(t *testing.T) {
+			// Expected capabilities when upstream provider only allows access to the AC.
+			caps, err := capabilitiesClient.GetCapabilities(ctx, &remoteexecution.GetCapabilitiesRequest{
+				InstanceName: "ac_only",
+			})
+			require.NoError(t, err)
+			cache := caps.GetCacheCapabilities()
+			require.True(t, cache.GetActionCacheUpdateCapabilities().GetUpdateEnabled())
+			require.False(t, cache.SplitBlobSupport)
+			require.False(t, cache.SpliceBlobSupport)
+			require.Nil(t, cache.RepMaxCdcParams)
+			require.Empty(t, cache.SupportedCompressors)
+			require.Empty(t, cache.SupportedBatchUpdateCompressors)
+		})
+
+		t.Run("BothBackendsDenied", func(t *testing.T) {
+			_, err := capabilitiesClient.GetCapabilities(ctx, &remoteexecution.GetCapabilitiesRequest{
+				InstanceName: "backend_denied",
+			})
+			require.Equal(t, codes.PermissionDenied, status.Code(err))
+			require.ErrorContains(t, err, "Denied by backend")
+		})
+
 		_, err = capabilitiesClient.GetCapabilities(ctx, &remoteexecution.GetCapabilitiesRequest{
 			InstanceName: "forbidden_instance",
 		})
